@@ -1,0 +1,3006 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mission Control</title>
+  <meta name="description" content="Real-time AI agent operations dashboard with 3D Virtual Office, task ledger, VPS telemetry, and cron schedule monitoring." />
+  <meta property="og:title" content="Mission Control" />
+  <meta property="og:description" content="Real-time AI agent operations dashboard with 3D Virtual Office, task ledger, VPS telemetry, and cron schedule monitoring." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #09090b;
+      --bg-shell: #0c0c0f;
+      --bg-surface: #111115;
+      --bg-elevated: #17171c;
+      --bg-hover: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --divider: rgba(255, 255, 255, 0.06);
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #8b5cf6;
+      --cyan: #06b6d4;
+      --radius-card: 16px;
+      --radius-sm: 10px;
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.32);
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sidebar-w: 248px;
+      --topbar-h: 56px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: 0.005em;
+    }
+
+    body.office-mobile-lock {
+      overflow: hidden;
+      overscroll-behavior: none;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--bg-shell);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sidebar-brand {
+      height: var(--topbar-h);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-wordmark {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 10px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .nav-item-left span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    .nav-item.active .nav-icon {
+      opacity: 1;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .nav-count.has-items {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Main Column */
+    .main-column {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: var(--topbar-h);
+      flex-shrink: 0;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-shell);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: #fafafa;
+      border: 1px solid #fafafa;
+      color: #09090b;
+    }
+
+    .btn-primary:hover {
+      background: #e4e4e7;
+    }
+
+    .btn-danger-ghost {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .btn-danger-ghost:hover {
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .btn-emerald-ghost {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald-ghost:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-idle {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .badge-working {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .badge-paused {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    .badge-offline {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    .badge-info {
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.26);
+    }
+
+    /* Viewport & Views */
+    .viewport {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .viewport.is-office {
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .view-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    .view-panel.office-panel.active {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Section Headings */
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 12px 0;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .page-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 4px 0 0 0;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-vps {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .metric-big {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin: 4px 0;
+    }
+
+    .metric-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #fafafa;
+      transition: width 250ms ease, background 200ms ease;
+    }
+
+    .progress-fill.danger {
+      background: var(--red);
+    }
+
+    .progress-fill.emerald {
+      background: var(--emerald);
+    }
+
+    /* Divider List */
+    .row-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .row-item:first-child {
+      padding-top: 2px;
+    }
+
+    .row-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    /* Inputs & Forms */
+    .input, .select {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--border-strong);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 3D Virtual Office Container */
+    .office-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07080c;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #officeCanvasMount {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    #officeCanvasMount canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .office-labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .agent-label-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(12, 12, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fafafa;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      will-change: transform;
+    }
+
+    .agent-label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .agent-label-state {
+      font-weight: 500;
+      font-size: 10.5px;
+      color: #a1a1aa;
+    }
+
+    .office-mobile-hud {
+      display: none;
+    }
+
+    .office-bottom-dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      max-width: min(900px, 94vw);
+    }
+
+    .office-dock-toggle {
+      background: rgba(14, 14, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .office-dock-panel {
+      background: rgba(14, 14, 18, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+    }
+
+    .office-dock-panel.collapsed {
+      display: none;
+    }
+
+    .office-chip-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .office-chip-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .office-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: #0a0b0f;
+      z-index: 8;
+    }
+
+    /* Collapsible details for System Cron */
+    .collapse-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .collapse-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* Mobile Backdrop */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 35;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop.open {
+        display: block;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .topbar {
+        padding: 0 14px;
+        gap: 10px;
+      }
+
+      .topbar-center {
+        display: none;
+      }
+
+      .grid-3, .grid-2, .grid-vps {
+        grid-template-columns: 1fr;
+      }
+
+      .view-container {
+        padding: 16px;
+      }
+
+      /* Fullscreen 3D Virtual Office on Mobile — zero black gaps, zero scroll */
+      body.office-mobile-lock .topbar {
+        display: none;
+      }
+
+      body.office-mobile-lock .office-stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        z-index: 10;
+      }
+
+      body.office-mobile-lock .office-mobile-hud {
+        display: flex;
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        z-index: 12;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      body.office-mobile-lock .office-mobile-hud > * {
+        pointer-events: auto;
+      }
+
+      .office-mobile-pill {
+        background: rgba(12, 12, 16, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 8px 12px;
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+      }
+
+      .office-bottom-dock {
+        bottom: max(12px, env(safe-area-inset-bottom));
+      }
+
+      .office-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Mission Control">
+      <div class="sidebar-brand">
+        <span class="brand-wordmark">Mission Control</span>
+        <button id="closeSidebarBtn" class="mobile-menu-btn" aria-label="Tutup menu" style="width:30px;height:30px;">
+          ✕
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Operasional</div>
+        <button class="nav-item active" data-view="office">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>
+            <span>Virtual Office</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="overview">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Agent Overview</span>
+          </span>
+          <span id="navWorkingCount" class="nav-count">0/6</span>
+        </button>
+        <button class="nav-item" data-view="queue">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>
+            <span>Task Queue</span>
+          </span>
+          <span id="navQueueCount" class="nav-count">0</span>
+        </button>
+
+        <div class="nav-section-label">Infrastruktur</div>
+        <button class="nav-item" data-view="metrics">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+            <span>System Metrics</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="vps">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01"/><path d="M7 17h.01"/></svg>
+            <span>VPS Status</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="schedules">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>Tugas Terjadwal</span>
+          </span>
+          <span id="navScheduleCount" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="tokens">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Token Status</span>
+          </span>
+        </button>
+
+        <div class="nav-section-label">Tim &amp; Audit</div>
+        <button class="nav-item" data-view="fleet">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Agent Fleet</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="logs">
+          <span class="nav-item-left">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+            <span>Real-Time Log</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>Polling 3 detik</span>
+        <span id="sidebarSyncTime" class="tabular">--:--:--</span>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="mobile-menu-btn" aria-label="Buka menu">☰</button>
+          <span id="topbarViewTitle" class="topbar-title">Virtual Office</span>
+        </div>
+
+        <div class="topbar-center">
+          <span id="topbarSummaryText" class="tabular">Memuat data...</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="globalDispatchBtn" class="btn btn-ghost">Pause Dispatch</button>
+        </div>
+      </header>
+
+      <main id="viewport" class="viewport is-office">
+        <!-- 1. Virtual Office -->
+        <section id="view-office" class="view-panel office-panel active">
+          <div class="office-stage" id="officeStage">
+            <div id="officeCanvasMount"></div>
+            <div id="officeLabelsLayer" class="office-labels-layer"></div>
+
+            <!-- Compact Mobile HUD for Fullscreen Virtual Office -->
+            <div class="office-mobile-hud">
+              <button id="mobileOfficeMenuBtn" class="office-mobile-pill">☰ Menu</button>
+              <button id="mobileOfficeDispatchBtn" class="office-mobile-pill">Pause</button>
+            </div>
+
+            <div id="webglFallback" class="webgl-fallback">
+              <div>
+                <p style="font-size:15px;font-weight:600;margin:0 0 6px;">Tampilan 3D tidak tersedia pada browser ini</p>
+                <p style="font-size:13px;color:var(--text-secondary);margin:0;">Gunakan menu Agent Overview untuk memantau dan mengontrol agent secara real-time.</p>
+              </div>
+            </div>
+
+            <div class="office-bottom-dock">
+              <button id="toggleOfficeDockBtn" class="office-dock-toggle">▾ Sembunyikan Kontrol</button>
+              <div id="officeDockPanel" class="office-dock-panel">
+                <button id="resetCameraBtn" class="office-chip-btn">Reset Kamera</button>
+                <span class="office-hint">Drag putar · Scroll/pinch zoom · Klik robot untuk pause/resume</span>
+                <div id="officeQuickChips" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Agent Overview -->
+        <section id="view-overview" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Agent Overview</h1>
+                <p class="page-sub">Status real-time setiap agent berdasarkan ledger <span class="mono">data/tasks.jsonl</span> dan <span class="mono">data/dispatch.json</span>.</p>
+              </div>
+            </div>
+            <div id="overviewGrid" class="grid-3"></div>
+          </div>
+        </section>
+
+        <!-- 3. Task Queue -->
+        <section id="view-queue" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Task Queue <span id="queueHeaderBadge" class="badge badge-info tabular" style="margin-left:8px;vertical-align:middle;">0 queued</span></h1>
+                <p class="page-sub">Tambahkan tugas cepat ke <span class="mono">data/queue.jsonl</span> atau pilih template kategori.</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Quick Task</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                <button class="btn btn-ghost quick-preset-btn" data-agent="Tono" data-prefix="[Research] ">Research → Tono</button>
+                <button class="btn btn-ghost quick-preset-btn" data-agent="Dani" data-prefix="[Coding] ">Coding → Dani</button>
+                <button class="btn btn-ghost quick-preset-btn" data-agent="Jaka" data-prefix="[Vision QC] ">Vision → Jaka</button>
+                <button class="btn btn-ghost quick-preset-btn" data-agent="Mu" data-prefix="[Design] ">Design → Mu</button>
+              </div>
+
+              <form id="queueForm" style="display:flex;gap:10px;flex-wrap:wrap;">
+                <input id="queuePromptInput" class="input" type="text" placeholder="Tulis instruksi tugas untuk agent..." required style="flex:1;min-width:220px;" />
+                <select id="queueAgentSelect" class="select" aria-label="Pilih agent">
+                  <option value="Anca">Anca (PM)</option>
+                  <option value="Mu">Mu (Design)</option>
+                  <option value="Cipu">Cipu (Video)</option>
+                  <option value="Jaka">Jaka (QC Visual)</option>
+                  <option value="Tono">Tono (Riset)</option>
+                  <option value="Dani">Dani (Coding)</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Tambah ke Antrean</button>
+              </form>
+              <div id="queueFeedback" style="font-size:12px;color:var(--text-secondary);margin-top:8px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Daftar Antrean</div>
+              <div id="queueListContainer" class="row-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. System Metrics -->
+        <section id="view-metrics" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">System Metrics</h1>
+                <p class="page-sub">Data langsung dari <span class="mono">/proc/loadavg</span>, <span class="mono">/proc/meminfo</span>, <span class="mono">/proc/&lt;pid&gt;/statm</span>, dan <span class="mono">/proc/uptime</span> (refresh tiap 3 detik).</p>
+              </div>
+              <span id="metricsSampleLabel" class="metric-sub tabular">Sampel sesi: 0 titik</span>
+            </div>
+
+            <div class="grid-3">
+              <div class="card">
+                <div class="section-kicker">CPU Load (1m / 5m / 15m)</div>
+                <div id="metricCpuLoad" class="metric-big">-</div>
+                <div id="metricCpuSub" class="metric-sub">-</div>
+              </div>
+              <div class="card">
+                <div class="section-kicker">Host Memory Terpakai</div>
+                <div id="metricMemHost" class="metric-big">-</div>
+                <div id="metricMemHostSub" class="metric-sub">-</div>
+                <div class="progress-track"><div id="metricMemHostBar" class="progress-fill" style="width:0%;"></div></div>
+              </div>
+              <div class="card">
+                <div class="section-kicker">Uptime OS &amp; Server</div>
+                <div id="metricUptime" class="metric-big">-</div>
+                <div id="metricUptimeSub" class="metric-sub">-</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Grafik CPU Load 1m (Real-Time Sesi Ini)</div>
+              <div id="cpuSparklineWrap" style="width:100%;height:160px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. VPS Status -->
+        <section id="view-vps" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">VPS Status</h1>
+                <p class="page-sub">Ringkasan 7 indikator kesehatan container, disk, tunnel publik, dan watchdog.</p>
+              </div>
+            </div>
+            <div id="vpsGrid" class="grid-vps"></div>
+          </div>
+        </section>
+
+        <!-- 6. Tugas Terjadwal -->
+        <section id="view-schedules" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Tugas Terjadwal</h1>
+                <p class="page-sub">Dibaca rekursif dari file markdown ber-frontmatter YAML di <span class="mono">~/workspace/cron.d/</span> dan <span class="mono">~/workspace/goals/*/crons/</span> (zona waktu WIB).</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-kicker">Jadwal Saya</div>
+              <div id="userSchedulesCard" class="card"></div>
+            </div>
+
+            <div>
+              <button id="toggleSystemCronBtn" class="collapse-btn" type="button">
+                <span id="systemCronLabel">Jadwal Sistem (0)</span>
+                <span id="systemCronChevron">▸ Tampilkan</span>
+              </button>
+              <div id="systemSchedulesWrap" style="display:none;margin-top:10px;">
+                <div id="systemSchedulesCard" class="card"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Token Status -->
+        <section id="view-tokens" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Token Status</h1>
+                <p class="page-sub">Pemakaian token dan batas paket berlangganan.</p>
+              </div>
+            </div>
+            <div id="tokenStatusCard" class="card"></div>
+          </div>
+        </section>
+
+        <!-- 8. Agent Fleet -->
+        <section id="view-fleet" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Agent Fleet</h1>
+                <p class="page-sub">Daftar lengkap 6 AI agent, peran operasional, identitas visual 3D, dan kapabilitas.</p>
+              </div>
+            </div>
+            <div id="fleetGrid" class="grid-2"></div>
+          </div>
+        </section>
+
+        <!-- 9. Real-Time Log -->
+        <section id="view-logs" class="view-panel">
+          <div class="view-container">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Real-Time Log</h1>
+                <p class="page-sub">Tail event terbaru dari <span class="mono">data/tasks.jsonl</span> (maksimal 150 entri terakhir).</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="logAgentFilter" class="select" aria-label="Filter agent">
+                  <option value="all">Semua Agent</option>
+                  <option value="Anca">Anca</option>
+                  <option value="Mu">Mu</option>
+                  <option value="Cipu">Cipu</option>
+                  <option value="Jaka">Jaka</option>
+                  <option value="Tono">Tono</option>
+                  <option value="Dani">Dani</option>
+                </select>
+                <select id="logStatusFilter" class="select" aria-label="Filter status">
+                  <option value="all">Semua Status</option>
+                  <option value="started">started</option>
+                  <option value="progress">progress</option>
+                  <option value="done">done</option>
+                  <option value="failed">failed</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card" style="padding:0;overflow:hidden;">
+              <div id="logTableWrap" class="table-wrap"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/vendor/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // --- App State ---
+      let appState = null;
+      let activeView = 'office';
+      const cpuHistory = []; // Real sampled points only
+      const MAX_HISTORY = 40;
+      let systemCronExpanded = false;
+      let officeDockCollapsed = false;
+
+      const VIEW_TITLES = {
+        office: 'Virtual Office',
+        overview: 'Agent Overview',
+        queue: 'Task Queue',
+        metrics: 'System Metrics',
+        vps: 'VPS Status',
+        schedules: 'Tugas Terjadwal',
+        tokens: 'Token Status',
+        fleet: 'Agent Fleet',
+        logs: 'Real-Time Log',
+      };
+
+      // --- Utilities ---
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '-';
+        if (bytes < 1024) return bytes + ' B';
+        const kb = bytes / 1024;
+        if (kb < 1024) return kb.toFixed(1) + ' KB';
+        const mb = kb / 1024;
+        if (mb < 1024) return mb.toFixed(1) + ' MB';
+        const gb = mb / 1024;
+        return gb.toFixed(2) + ' GB';
+      }
+
+      function formatGb(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0.0';
+        return (bytes / (1024 * 1024 * 1024)).toFixed(2);
+      }
+
+      function formatDuration(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '-';
+        const s = Math.floor(sec);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (d > 0) return `${d}h ${h}j ${m}m`;
+        if (h > 0) return `${h}j ${m}m ${rem}d`;
+        if (m > 0) return `${m}m ${rem}d`;
+        return `${rem}d`;
+      }
+
+      function formatWibTime(iso) {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        return `${wib.getUTCDate()} ${months[wib.getUTCMonth()]} ${wib.getUTCFullYear()}, ${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}:${pad(wib.getUTCSeconds())} WIB`;
+      }
+
+      function formatShortTime(iso) {
+        if (!iso) return '--:--:--';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}:${pad(wib.getUTCSeconds())}`;
+      }
+
+      function statusBadgeHtml(status) {
+        const s = String(status || 'idle').toLowerCase();
+        if (s === 'working' || s === 'started' || s === 'progress') {
+          return `<span class="badge badge-working">${esc(s)}</span>`;
+        }
+        if (s === 'paused') {
+          return `<span class="badge badge-paused">paused</span>`;
+        }
+        if (s === 'failed' || s === 'offline') {
+          return `<span class="badge badge-offline">${esc(s)}</span>`;
+        }
+        if (s === 'done' || s === 'online' || s === 'queued') {
+          return `<span class="badge badge-info">${esc(s)}</span>`;
+        }
+        return `<span class="badge badge-idle">${esc(s)}</span>`;
+      }
+
+      // --- Navigation & Mobile Drawer ---
+      const sidebar = document.getElementById('sidebar');
+      const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+      const viewportEl = document.getElementById('viewport');
+
+      function setSidebarOpen(open) {
+        sidebar.classList.toggle('open', open);
+        sidebarBackdrop.classList.toggle('open', open);
+      }
+
+      document.getElementById('openSidebarBtn').addEventListener('click', () => setSidebarOpen(true));
+      document.getElementById('mobileOfficeMenuBtn').addEventListener('click', () => setSidebarOpen(true));
+      document.getElementById('closeSidebarBtn').addEventListener('click', () => setSidebarOpen(false));
+      sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
+
+      function updateBodyLock() {
+        const isMobile = window.innerWidth <= 768;
+        const lock = isMobile && activeView === 'office';
+        document.body.classList.toggle('office-mobile-lock', lock);
+      }
+
+      window.addEventListener('resize', () => {
+        updateBodyLock();
+        if (window.__officeResize) window.__officeResize();
+      });
+
+      function switchView(viewId) {
+        if (!VIEW_TITLES[viewId]) return;
+        activeView = viewId;
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === viewId);
+        });
+        document.querySelectorAll('.view-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === 'view-' + viewId);
+        });
+        viewportEl.classList.toggle('is-office', viewId === 'office');
+        document.getElementById('topbarViewTitle').textContent = VIEW_TITLES[viewId];
+        setSidebarOpen(false);
+        updateBodyLock();
+        if (viewId === 'office' && window.__officeResize) {
+          requestAnimationFrame(() => window.__officeResize());
+        }
+        renderActiveView();
+      }
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // --- API Actions ---
+      async function toggleGlobalDispatch() {
+        if (!appState) return;
+        const nextPaused = !appState.dispatch_paused;
+        try {
+          const res = await fetch('/api/dispatch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paused: nextPaused }),
+          });
+          if (res.ok) await pollState();
+        } catch (err) {
+          console.error('Dispatch error:', err);
+        }
+      }
+
+      async function toggleAgentPause(agentId) {
+        if (!appState) return;
+        const agent = (appState.agents || []).find((a) => a.id === agentId);
+        if (!agent) return;
+        // If globally paused and user clicks an agent, unpause global or toggle agent individually
+        const targetPaused = !agent.individually_paused;
+        try {
+          const res = await fetch('/api/dispatch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agent: agentId, paused: targetPaused }),
+          });
+          if (res.ok) await pollState();
+        } catch (err) {
+          console.error('Agent pause error:', err);
+        }
+      }
+
+      document.getElementById('globalDispatchBtn').addEventListener('click', toggleGlobalDispatch);
+      document.getElementById('mobileOfficeDispatchBtn').addEventListener('click', toggleGlobalDispatch);
+
+      // Queue form & quick presets
+      const queuePromptInput = document.getElementById('queuePromptInput');
+      const queueAgentSelect = document.getElementById('queueAgentSelect');
+      const queueFeedback = document.getElementById('queueFeedback');
+
+      document.querySelectorAll('.quick-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          queueAgentSelect.value = btn.dataset.agent;
+          if (!queuePromptInput.value.startsWith('[')) {
+            queuePromptInput.value = btn.dataset.prefix + queuePromptInput.value;
+          } else {
+            queuePromptInput.value = btn.dataset.prefix;
+          }
+          queuePromptInput.focus();
+        });
+      });
+
+      document.getElementById('queueForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const prompt = queuePromptInput.value.trim();
+        const agent = queueAgentSelect.value;
+        if (!prompt) return;
+        queueFeedback.textContent = 'Mengirim ke antrean...';
+        try {
+          const res = await fetch('/api/queue', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, agent }),
+          });
+          if (res.ok) {
+            queuePromptInput.value = '';
+            queueFeedback.textContent = `Ditambahkan ke antrean untuk ${agent}.`;
+            await pollState();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            queueFeedback.textContent = err.error || 'Gagal menambah antrean.';
+          }
+        } catch {
+          queueFeedback.textContent = 'Koneksi ke server terputus.';
+        }
+      });
+
+      document.getElementById('toggleSystemCronBtn').addEventListener('click', () => {
+        systemCronExpanded = !systemCronExpanded;
+        document.getElementById('systemSchedulesWrap').style.display = systemCronExpanded ? 'block' : 'none';
+        document.getElementById('systemCronChevron').textContent = systemCronExpanded ? '▾ Sembunyikan' : '▸ Tampilkan';
+      });
+
+      document.getElementById('toggleOfficeDockBtn').addEventListener('click', () => {
+        officeDockCollapsed = !officeDockCollapsed;
+        document.getElementById('officeDockPanel').classList.toggle('collapsed', officeDockCollapsed);
+        document.getElementById('toggleOfficeDockBtn').textContent = officeDockCollapsed ? '▴ Tampilkan Kontrol' : '▾ Sembunyikan Kontrol';
+      });
+
+      document.getElementById('logAgentFilter').addEventListener('change', renderLogsView);
+      document.getElementById('logStatusFilter').addEventListener('change', renderLogsView);
+
+      // --- Render Views ---
+      function renderChrome() {
+        if (!appState) return;
+        const agents = appState.agents || [];
+        const workingCount = agents.filter((a) => a.status === 'working').length;
+        const pausedCount = agents.filter((a) => a.status === 'paused').length;
+
+        document.getElementById('navWorkingCount').textContent = `${workingCount}/${agents.length}`;
+        const qCount = Number(appState.queued_count || 0);
+        const qBadge = document.getElementById('navQueueCount');
+        qBadge.textContent = String(qCount);
+        qBadge.classList.toggle('has-items', qCount > 0);
+        document.getElementById('navScheduleCount').textContent = String((appState.schedules || []).length);
+        document.getElementById('sidebarSyncTime').textContent = formatShortTime(appState.timestamp);
+
+        const summaryParts = [
+          `${workingCount} bekerja`,
+          `${agents.length - workingCount - pausedCount} idle`,
+        ];
+        if (pausedCount > 0) summaryParts.push(`${pausedCount} paused`);
+        if (qCount > 0) summaryParts.push(`${qCount} antrean`);
+        document.getElementById('topbarSummaryText').textContent = summaryParts.join(' · ');
+
+        const gBtn = document.getElementById('globalDispatchBtn');
+        const mBtn = document.getElementById('mobileOfficeDispatchBtn');
+        if (appState.dispatch_paused) {
+          gBtn.textContent = 'Resume Dispatch';
+          gBtn.className = 'btn btn-emerald-ghost';
+          mBtn.textContent = 'Resume';
+        } else {
+          gBtn.textContent = 'Pause Dispatch';
+          gBtn.className = 'btn btn-danger-ghost';
+          mBtn.textContent = 'Pause';
+        }
+
+        // Office quick chips
+        const chipsWrap = document.getElementById('officeQuickChips');
+        chipsWrap.innerHTML = agents
+          .map((a) => {
+            const dotColor = a.status === 'working' ? '#10b981' : a.status === 'paused' ? '#f59e0b' : '#71717a';
+            return `<button class="office-chip-btn" data-agent-chip="${esc(a.id)}">
+              <span style="width:6px;height:6px;border-radius:50%;background:${dotColor};"></span>
+              <span>${esc(a.id)}</span>
+            </button>`;
+          })
+          .join('');
+
+        chipsWrap.querySelectorAll('[data-agent-chip]').forEach((btn) => {
+          btn.addEventListener('click', () => toggleAgentPause(btn.dataset.agentChip));
+        });
+      }
+
+      function renderOverviewView() {
+        if (!appState) return;
+        const grid = document.getElementById('overviewGrid');
+        grid.innerHTML = (appState.agents || [])
+          .map((a) => {
+            const task = a.active_task;
+            const taskHtml = task
+              ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--divider);">
+                  <div style="font-size:12.5px;font-weight:600;color:var(--text-primary);">${esc(task.title)}</div>
+                  <div class="mono" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(task.task_id)} · ${esc(formatShortTime(task.started_at || task.ts))}</div>
+                  ${task.detail ? `<div style="font-size:12.5px;color:var(--text-secondary);margin-top:6px;">${esc(task.detail)}</div>` : ''}
+                </div>`
+              : `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--divider);font-size:12.5px;color:var(--text-muted);">
+                  Tidak ada tugas aktif saat ini.
+                </div>`;
+
+            const pauseBtnText = a.individually_paused ? 'Resume' : 'Pause';
+            return `<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+                  <div>
+                    <div style="font-size:16px;font-weight:600;color:var(--text-primary);">${esc(a.id)}</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">${esc(a.role)}</div>
+                  </div>
+                  ${statusBadgeHtml(a.status)}
+                </div>
+                ${taskHtml}
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--divider);">
+                <span class="tabular" style="font-size:12px;color:var(--text-muted);">${a.tasks_done} selesai · ${a.tasks_failed} gagal</span>
+                <button class="btn btn-ghost agent-toggle-btn" data-agent="${esc(a.id)}" style="padding:6px 11px;font-size:12px;">${pauseBtnText}</button>
+              </div>
+            </div>`;
+          })
+          .join('');
+
+        grid.querySelectorAll('.agent-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => toggleAgentPause(btn.dataset.agent));
+        });
+      }
+
+      function renderQueueView() {
+        if (!appState) return;
+        const q = appState.queue || [];
+        const queuedCount = q.filter((x) => x.status === 'queued').length;
+        document.getElementById('queueHeaderBadge').textContent = `${queuedCount} queued`;
+
+        const container = document.getElementById('queueListContainer');
+        if (q.length === 0) {
+          container.innerHTML = `<div style="padding:18px 0;font-size:13px;color:var(--text-muted);">Belum ada antrean tugas di <span class="mono">data/queue.jsonl</span>. Gunakan tombol Quick Task atau formulir di atas untuk menambahkan.</div>`;
+          return;
+        }
+
+        container.innerHTML = q
+          .map((item) => {
+            const isQueued = item.status === 'queued';
+            return `<div class="row-item">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13.5px;font-weight:500;color:var(--text-primary);word-break:break-word;">${esc(item.prompt)}</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+                  <span>${esc(item.agent)}</span>
+                  <span aria-hidden="true"> · </span>
+                  <span class="tabular">${esc(formatWibTime(item.ts))}</span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                ${statusBadgeHtml(item.status)}
+                <button class="btn btn-ghost queue-status-btn" data-idx="${item.idx}" data-next="${isQueued ? 'done' : 'queued'}" style="padding:6px 10px;font-size:11.5px;">
+                  ${isQueued ? 'Tandai Selesai' : 'Antrekan Lagi'}
+                </button>
+              </div>
+            </div>`;
+          })
+          .join('');
+
+        container.querySelectorAll('.queue-status-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await fetch('/api/queue/done', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idx: Number(btn.dataset.idx), status: btn.dataset.next }),
+              });
+              await pollState();
+            } catch (err) {
+              console.error(err);
+            }
+          });
+        });
+      }
+
+      function renderMetricsView() {
+        if (!appState) return;
+        const sys = appState.system || {};
+        const load = sys.cpu_load || [0, 0, 0];
+        const mem = sys.memory || {};
+        const hostPct = mem.total_bytes > 0 ? Math.round((mem.used_bytes / mem.total_bytes) * 100) : 0;
+
+        document.getElementById('metricCpuLoad').textContent = `${load[0].toFixed(2)} / ${load[1].toFixed(2)} / ${load[2].toFixed(2)}`;
+        document.getElementById('metricCpuSub').textContent = `${sys.cpu_cores || 1} vCPU · dari /proc/loadavg`;
+
+        document.getElementById('metricMemHost').textContent = `${formatGb(mem.used_bytes)} / ${formatGb(mem.total_bytes)} GB`;
+        document.getElementById('metricMemHostSub').textContent = `Tersedia ${formatGb(mem.available_bytes)} GB (${hostPct}% host) · Container RSS: ${formatBytes(mem.container_rss_bytes)}`;
+        document.getElementById('metricMemHostBar').style.width = `${Math.min(100, hostPct)}%`;
+
+        document.getElementById('metricUptime').textContent = formatDuration(sys.server_uptime_seconds);
+        document.getElementById('metricUptimeSub').textContent = `Uptime OS (/proc/uptime): ${formatDuration(sys.uptime_seconds)}`;
+
+        document.getElementById('metricsSampleLabel').textContent = `Sampel sesi: ${cpuHistory.length} titik`;
+
+        const wrap = document.getElementById('cpuSparklineWrap');
+        if (cpuHistory.length < 2) {
+          wrap.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">Mengumpulkan sampel real-time setiap 3 detik...</div>`;
+          return;
+        }
+        const w = 800;
+        const h = 150;
+        const pad = 16;
+        const maxVal = Math.max(1, ...cpuHistory.map((p) => p.load1));
+        const pts = cpuHistory.map((p, i) => {
+          const x = pad + (i / (cpuHistory.length - 1)) * (w - pad * 2);
+          const y = h - pad - (p.load1 / maxVal) * (h - pad * 2);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        const areaPts = `${pad},${h - pad} ${pts.join(' ')} ${w - pad},${h - pad}`;
+        wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;">
+          <line x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+          <line x1="${pad}" y1="${h / 2}" x2="${w - pad}" y2="${h / 2}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+          <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(255,255,255,0.08)"/>
+          <polygon points="${areaPts}" fill="rgba(59,130,246,0.14)" />
+          <polyline fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" points="${pts.join(' ')}" />
+        </svg>`;
+      }
+
+      function renderVpsView() {
+        if (!appState || !appState.vps) return;
+        const vps = appState.vps;
+        const disk = vps.disk || {};
+        const cpu = vps.cpu || {};
+        const mem = vps.memory || {};
+        const up = vps.uptime || {};
+        const tunnel = vps.tunnel || {};
+        const osInfo = vps.os || {};
+        const wd = vps.watchdog || {};
+
+        const diskPct = Number(disk.percent || 0);
+        const diskBarClass = diskPct >= 90 ? 'progress-fill danger' : 'progress-fill';
+
+        const containerPctOfHost = mem.host_total_bytes > 0
+          ? Math.min(100, (mem.container_rss_bytes / mem.host_total_bytes) * 100)
+          : 0;
+
+        const tunnelBadge = tunnel.online
+          ? `<span class="badge badge-working">ONLINE</span>`
+          : `<span class="badge badge-offline">OFFLINE</span>`;
+
+        const cards = [
+          // 1. Disk
+          `<div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="section-kicker" style="margin:0;">Disk (${esc(disk.mount || '/')})</div>
+              <span class="tabular" style="font-size:12px;font-weight:600;color:${diskPct >= 90 ? '#fca5a5' : 'var(--text-secondary)'};">${diskPct}%</span>
+            </div>
+            <div class="metric-big">${formatGb(disk.used_bytes)} / ${formatGb(disk.total_bytes)} GB</div>
+            <div class="metric-sub">Tersedia ${formatGb(disk.available_bytes)} GB · ${esc(disk.filesystem || '-')}</div>
+            <div class="progress-track"><div class="${diskBarClass}" style="width:${Math.min(100, diskPct)}%;"></div></div>
+          </div>`,
+
+          // 2. CPU
+          `<div class="card">
+            <div class="section-kicker">CPU</div>
+            <div class="metric-big">${Number(cpu.load_1m || 0).toFixed(2)}</div>
+            <div class="metric-sub">${esc(cpu.model || '-')}</div>
+            <div class="metric-sub tabular" style="margin-top:4px;">${cpu.cores || 1} core · load ${Number(cpu.load_1m || 0).toFixed(2)} / ${Number(cpu.load_5m || 0).toFixed(2)} / ${Number(cpu.load_15m || 0).toFixed(2)}</div>
+          </div>`,
+
+          // 3. MEMORY (CONTAINER) — exact Section 6 rule
+          `<div class="card">
+            <div class="section-kicker">MEMORY (CONTAINER)</div>
+            <div class="metric-big">${formatBytes(mem.container_rss_bytes)}</div>
+            <div class="metric-sub">container kita • host: ${formatGb(mem.host_used_bytes)} / ${formatGb(mem.host_total_bytes)} GB (di luar kendali)</div>
+            <div class="metric-sub tabular" style="margin-top:4px;color:var(--text-muted);">${mem.container_processes || 0} proses di /proc/*/statm (page ${mem.page_size || 4096} B)</div>
+            <div class="progress-track"><div class="progress-fill emerald" style="width:${containerPctOfHost.toFixed(1)}%;"></div></div>
+          </div>`,
+
+          // 4. Uptime Server
+          `<div class="card">
+            <div class="section-kicker">Uptime Server</div>
+            <div class="metric-big">${formatDuration(up.server_uptime_seconds)}</div>
+            <div class="metric-sub tabular">Node.js server aktif · OS uptime: ${formatDuration(up.os_uptime_seconds)}</div>
+          </div>`,
+
+          // 5. Tunnel
+          `<div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div class="section-kicker" style="margin:0;">Tunnel</div>
+              ${tunnelBadge}
+            </div>
+            <div class="mono" style="font-size:13.5px;font-weight:600;color:var(--text-primary);word-break:break-all;">
+              ${tunnel.url ? `<a href="${esc(tunnel.url)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:none;">${esc(tunnel.url)}</a>` : 'Belum ada PUBLIC_URL.txt'}
+            </div>
+            <div class="metric-sub tabular" style="margin-top:6px;">
+              ${tunnel.checked_at ? `Cek terakhir: ${formatShortTime(tunnel.checked_at)} (HTTP ${tunnel.http_status || '-'})` : 'Jalankan bore + watchdog.sh untuk ekspos port 3001'}
+            </div>
+          </div>`,
+
+          // 6. OS
+          `<div class="card">
+            <div class="section-kicker">OS</div>
+            <div style="font-size:17px;font-weight:600;color:var(--text-primary);margin:4px 0;">${esc(osInfo.distro || '-')}</div>
+            <div class="metric-sub mono" style="font-size:12px;">Kernel ${esc(osInfo.kernel || '-')} · ${esc(osInfo.arch || '-')}</div>
+            <div class="metric-sub" style="margin-top:4px;">Host: ${esc(osInfo.hostname || '-')}</div>
+          </div>`,
+
+          // 7. Watchdog
+          `<div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div class="section-kicker" style="margin:0;">Watchdog</div>
+              ${statusBadgeHtml(wd.status === 'never' ? 'idle' : wd.status)}
+            </div>
+            <div class="tabular" style="font-size:15px;font-weight:600;color:var(--text-primary);">${wd.last_run_ts ? esc(formatWibTime(wd.last_run_ts)) : 'Belum pernah jalan'}</div>
+            <div class="metric-sub" style="margin-top:6px;">${esc(wd.message || '-')}</div>
+            ${wd.history_count ? `<div class="metric-sub tabular" style="margin-top:4px;color:var(--text-muted);">${wd.history_count} catatan di watchdog-history.jsonl</div>` : ''}
+          </div>`,
+        ];
+
+        document.getElementById('vpsGrid').innerHTML = cards.join('');
+      }
+
+      function renderScheduleListHtml(items, emptyMsg) {
+        if (!items || items.length === 0) {
+          return `<div style="padding:10px 0;font-size:13px;color:var(--text-muted);">${esc(emptyMsg)}</div>`;
+        }
+        return `<div class="row-list">${items
+          .map((s) => {
+            const stateBadge = s.enabled
+              ? `<span class="badge badge-working">ON</span>`
+              : `<span class="badge badge-idle">OFF</span>`;
+            return `<div class="row-item">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);">${esc(s.title)}</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">
+                  <span>${esc(s.label)}</span>
+                  <span aria-hidden="true"> · </span>
+                  <span class="mono">${esc(s.id)}</span>
+                  <span aria-hidden="true"> · </span>
+                  <span>${esc(s.owner)}</span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+                <div style="text-align:right;">
+                  <div style="font-size:11px;color:var(--text-muted);">Berikutnya (WIB)</div>
+                  <div class="tabular" style="font-size:12px;color:var(--text-secondary);">${s.next_iso ? esc(formatWibTime(s.next_iso)) : '-'}</div>
+                </div>
+                ${stateBadge}
+              </div>
+            </div>`;
+          })
+          .join('')}</div>`;
+      }
+
+      function renderSchedulesView() {
+        if (!appState) return;
+        const all = appState.schedules || [];
+        const userList = all.filter((s) => !s.is_system);
+        const sysList = all.filter((s) => s.is_system);
+
+        document.getElementById('userSchedulesCard').innerHTML = renderScheduleListHtml(
+          userList,
+          'Tidak ditemukan file jadwal (.md) di ~/workspace/cron.d/ atau ~/workspace/goals/*/crons/.',
+        );
+        document.getElementById('systemCronLabel').textContent = `Jadwal Sistem (${sysList.length})`;
+        document.getElementById('systemSchedulesCard').innerHTML = renderScheduleListHtml(
+          sysList,
+          'Tidak ada jadwal sistem.',
+        );
+      }
+
+      function renderTokensView() {
+        if (!appState) return;
+        const t = appState.token_status || {};
+        const card = document.getElementById('tokenStatusCard');
+        if (!t.available) {
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+              <div class="section-kicker" style="margin:0;">Status Integrasi</div>
+              <span class="badge badge-idle">Belum Terhubung</span>
+            </div>
+            <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:6px;">Sumber data pemakaian token belum dikonfigurasi</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;">${esc(t.note || '')}</div>
+            <pre class="mono" style="margin:14px 0 0;padding:12px 14px;background:var(--bg-canvas);border:1px solid var(--border);border-radius:10px;font-size:12px;color:#cbd5e1;overflow-x:auto;">// Contoh format data/token-status.json
+{
+  "plan": "Pro",
+  "used": 142500,
+  "limit": 1000000,
+  "unit": "tokens",
+  "reset_at": "2026-12-31T23:59:59+07:00"
+}</pre>
+          `;
+          return;
+        }
+
+        const pct = t.limit && t.used !== null ? Math.min(100, Math.round((t.used / t.limit) * 100)) : 0;
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+            <div class="section-kicker" style="margin:0;">Paket ${esc(t.plan || 'Aktif')}</div>
+            <span class="badge badge-working">${esc(t.source || 'Live')}</span>
+          </div>
+          ${
+            t.used !== null && t.limit !== null
+              ? `<div class="metric-big">${t.used.toLocaleString('id-ID')} / ${t.limit.toLocaleString('id-ID')} ${esc(t.unit || 'tokens')}</div>
+                 <div class="metric-sub tabular">Terpakai ${pct}%${t.reset_at ? ` · Reset ${formatWibTime(t.reset_at)}` : ''}</div>
+                 <div class="progress-track"><div class="progress-fill ${pct >= 90 ? 'danger' : ''}" style="width:${pct}%;"></div></div>`
+              : `<pre class="mono" style="margin:0;font-size:12.5px;color:var(--text-secondary);white-space:pre-wrap;">${esc(t.raw || '-')}</pre>`
+          }
+        `;
+      }
+
+      function renderFleetView() {
+        if (!appState) return;
+        const grid = document.getElementById('fleetGrid');
+        grid.innerHTML = (appState.agents || [])
+          .map((a) => {
+            const caps = (a.capabilities || [])
+              .map((c) => `<li style="margin:4px 0;color:var(--text-secondary);font-size:13px;">${esc(c)}</li>`)
+              .join('');
+            return `<div class="card">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="width:10px;height:10px;border-radius:50%;background:${esc(a.accent)};flex-shrink:0;"></span>
+                  <div>
+                    <div style="font-size:16px;font-weight:600;color:var(--text-primary);">${esc(a.id)}</div>
+                    <div style="font-size:12.5px;color:var(--text-secondary);">${esc(a.role)}</div>
+                  </div>
+                </div>
+                ${statusBadgeHtml(a.status)}
+              </div>
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--divider);font-size:12.5px;color:var(--text-muted);">
+                Visual 3D: <span style="color:var(--text-secondary);">${esc(a.visual)}</span>
+              </div>
+              <ul style="margin:10px 0 0;padding-left:18px;">${caps}</ul>
+            </div>`;
+          })
+          .join('');
+      }
+
+      function renderLogsView() {
+        if (!appState) return;
+        const agentFilter = document.getElementById('logAgentFilter').value;
+        const statusFilter = document.getElementById('logStatusFilter').value;
+        let logs = appState.log || [];
+        if (agentFilter !== 'all') logs = logs.filter((l) => l.agent === agentFilter);
+        if (statusFilter !== 'all') logs = logs.filter((l) => l.status === statusFilter);
+
+        const wrap = document.getElementById('logTableWrap');
+        if (logs.length === 0) {
+          wrap.innerHTML = `<div style="padding:24px;font-size:13px;color:var(--text-muted);">Belum ada catatan aktivitas yang cocok di <span class="mono">data/tasks.jsonl</span>.</div>`;
+          return;
+        }
+
+        wrap.innerHTML = `<table>
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Agent</th>
+              <th>Status</th>
+              <th>Task ID</th>
+              <th>Judul &amp; Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${logs
+              .map(
+                (l) => `<tr>
+                  <td class="tabular" style="white-space:nowrap;font-size:12px;">${esc(formatWibTime(l.ts))}</td>
+                  <td style="font-weight:600;color:var(--text-primary);white-space:nowrap;">${esc(l.agent)}</td>
+                  <td>${statusBadgeHtml(l.status)}</td>
+                  <td class="mono" style="font-size:12px;white-space:nowrap;">${esc(l.task_id)}</td>
+                  <td>
+                    <div style="color:var(--text-primary);font-weight:500;">${esc(l.title)}</div>
+                    ${l.detail ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(l.detail)}</div>` : ''}
+                  </td>
+                </tr>`,
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+      }
+
+      function renderActiveView() {
+        if (!appState) return;
+        renderChrome();
+        if (activeView === 'overview') renderOverviewView();
+        else if (activeView === 'queue') renderQueueView();
+        else if (activeView === 'metrics') renderMetricsView();
+        else if (activeView === 'vps') renderVpsView();
+        else if (activeView === 'schedules') renderSchedulesView();
+        else if (activeView === 'tokens') renderTokensView();
+        else if (activeView === 'fleet') renderFleetView();
+        else if (activeView === 'logs') renderLogsView();
+      }
+
+      // --- 3D Virtual Office (Three.js r128) ---
+      function initVirtualOffice() {
+        const mount = document.getElementById('officeCanvasMount');
+        const labelsLayer = document.getElementById('officeLabelsLayer');
+        const fallbackEl = document.getElementById('webglFallback');
+
+        if (!window.THREE) {
+          fallbackEl.style.display = 'flex';
+          return null;
+        }
+
+        // Software WebGL check
+        const isSoftwareGl = (() => {
+          try {
+            const c = document.createElement('canvas');
+            const gl = c.getContext('webgl2') || c.getContext('webgl');
+            if (!gl) return true;
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+            const gpu = String(gl.getParameter(param) || '');
+            const lose = gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+            return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+          } catch {
+            return true;
+          }
+        })();
+
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
+            antialias: !isSoftwareGl,
+            powerPreference: 'high-performance',
+          });
+        } catch {
+          fallbackEl.style.display = 'flex';
+          return null;
+        }
+
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = !isSoftwareGl;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        mount.appendChild(renderer.domElement);
+
+        renderer.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          fallbackEl.style.display = 'flex';
+        });
+        renderer.domElement.addEventListener('webglcontextrestored', () => {
+          fallbackEl.style.display = 'none';
+        });
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090b10);
+        scene.fog = new THREE.FogExp2(0x090b10, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 80);
+
+        // Orbit Camera State
+        const camTarget = new THREE.Vector3(0, 0.9, -0.8);
+        const DEFAULT_ORBIT = { theta: 0.36, phi: 1.02, radius: 11.8 };
+        let orbit = { ...DEFAULT_ORBIT };
+        let orbitTarget = { ...DEFAULT_ORBIT };
+
+        function applyCamera() {
+          const sinPhi = Math.sin(orbit.phi);
+          camera.position.set(
+            camTarget.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+            camTarget.y + orbit.radius * Math.cos(orbit.phi),
+            camTarget.z + orbit.radius * sinPhi * Math.cos(orbit.theta),
+          );
+          camera.lookAt(camTarget);
+        }
+        applyCamera();
+
+        document.getElementById('resetCameraBtn').addEventListener('click', () => {
+          orbitTarget = { ...DEFAULT_ORBIT };
+        });
+
+        // Lighting (warm key + cool sky/ground fill + window city glow)
+        const hemiLight = new THREE.HemisphereLight(0x8fa8ff, 0x1e1f26, 0.65);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.15);
+        keyLight.position.set(6, 9, 6);
+        keyLight.castShadow = !isSoftwareGl;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 26;
+        keyLight.shadow.camera.left = -8;
+        keyLight.shadow.camera.right = 8;
+        keyLight.shadow.camera.top = 8;
+        keyLight.shadow.camera.bottom = -8;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+        rimLight.position.set(-6, 5, -6);
+        scene.add(rimLight);
+
+        const windowLight = new THREE.PointLight(0x6366f1, 0.85, 12, 1.5);
+        windowLight.position.set(0, 2.7, -4.4);
+        scene.add(windowLight);
+
+        // --- Procedural Textures ---
+        function makeFloorTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#14171f';
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i <= 512; i += 64) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i, 512);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, i);
+            ctx.lineTo(512, i);
+            ctx.stroke();
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(4, 3);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          return tex;
+        }
+
+        function makeNightCityTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 256;
+          const ctx = c.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 0, 256);
+          grad.addColorStop(0, '#050816');
+          grad.addColorStop(0.65, '#0f172a');
+          grad.addColorStop(1, '#1e1b4b');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 256);
+
+          // Stars
+          ctx.fillStyle = 'rgba(226,232,240,0.65)';
+          for (let i = 0; i < 45; i++) {
+            const sx = (i * 97) % 512;
+            const sy = (i * 53) % 120;
+            ctx.fillRect(sx, sy, 1.5, 1.5);
+          }
+          // Crescent moon
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(430, 50, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#080d1e';
+          ctx.beginPath();
+          ctx.arc(436, 46, 12, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Skyline silhouettes & lit windows
+          const buildings = [
+            { x: 10, w: 46, h: 120 }, { x: 52, w: 38, h: 165 }, { x: 92, w: 54, h: 105 },
+            { x: 148, w: 44, h: 185 }, { x: 196, w: 62, h: 135 }, { x: 262, w: 48, h: 175 },
+            { x: 314, w: 58, h: 120 }, { x: 376, w: 42, h: 158 }, { x: 422, w: 50, h: 112 },
+            { x: 474, w: 38, h: 145 },
+          ];
+          for (const b of buildings) {
+            ctx.fillStyle = '#090c14';
+            ctx.fillRect(b.x, 256 - b.h, b.w, b.h);
+            for (let wy = 256 - b.h + 10; wy < 246; wy += 12) {
+              for (let wx = b.x + 6; wx < b.x + b.w - 8; wx += 9) {
+                const seed = (wx * 13 + wy * 7) % 11;
+                if (seed < 4) {
+                  ctx.fillStyle = seed === 0 ? '#93c5fd' : '#fde68a';
+                  ctx.fillRect(wx, wy, 4, 6);
+                }
+              }
+            }
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        // Scrolling code canvas texture
+        const codeCanvas = document.createElement('canvas');
+        codeCanvas.width = 256;
+        codeCanvas.height = 160;
+        const codeCtx = codeCanvas.getContext('2d');
+        const codeTex = new THREE.CanvasTexture(codeCanvas);
+        codeTex.encoding = THREE.sRGBEncoding;
+
+        const CODE_LINES = [
+          'const state = await fetch("/api/state");',
+          'if (agent.status === "working") {',
+          '  dispatch.assign(task_id, agent.id);',
+          '  telemetry.emit("progress", pct);',
+          '} else {',
+          '  queue.dequeueNext(roster);',
+          '}',
+          'const rss = sumProcStatm("/proc");',
+          'cron.schedule("Asia/Jakarta", next);',
+          'renderOfficeFrame(clock.getDelta());',
+          'export function verifyBuild() { return 0; }',
+          'stream.write(JSON.stringify(ev));',
+        ];
+
+        function updateCodeScreen(t) {
+          codeCtx.fillStyle = '#0b101b';
+          codeCtx.fillRect(0, 0, 256, 160);
+          codeCtx.fillStyle = '#151d2e';
+          codeCtx.fillRect(0, 0, 256, 18);
+          codeCtx.fillStyle = '#64748b';
+          codeCtx.font = '10px monospace';
+          codeCtx.fillText('mission-control/worker.ts', 8, 12);
+
+          const scrollOffset = (t * 22) % 16;
+          const baseIdx = Math.floor((t * 22) / 16);
+          codeCtx.font = '9px monospace';
+          for (let i = 0; i < 10; i++) {
+            const line = CODE_LINES[(baseIdx + i) % CODE_LINES.length];
+            const y = 30 + i * 14 - scrollOffset;
+            if (y < 20 || y > 158) continue;
+            codeCtx.fillStyle = i % 3 === 0 ? '#60a5fa' : i % 3 === 1 ? '#34d399' : '#cbd5e1';
+            codeCtx.fillText(line, 10, y);
+          }
+          codeTex.needsUpdate = true;
+        }
+
+        // Animated chart canvas texture
+        const chartCanvas = document.createElement('canvas');
+        chartCanvas.width = 256;
+        chartCanvas.height = 160;
+        const chartCtx = chartCanvas.getContext('2d');
+        const chartTex = new THREE.CanvasTexture(chartCanvas);
+        chartTex.encoding = THREE.sRGBEncoding;
+
+        function updateChartScreen(t) {
+          chartCtx.fillStyle = '#0b101b';
+          chartCtx.fillRect(0, 0, 256, 160);
+          chartCtx.fillStyle = '#151d2e';
+          chartCtx.fillRect(0, 0, 256, 18);
+          chartCtx.fillStyle = '#94a3b8';
+          chartCtx.font = '10px monospace';
+          chartCtx.fillText('TELEMETRY // LIVE', 8, 12);
+
+          // Grid lines
+          chartCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+          chartCtx.lineWidth = 1;
+          for (let y = 40; y <= 140; y += 25) {
+            chartCtx.beginPath();
+            chartCtx.moveTo(12, y);
+            chartCtx.lineTo(244, y);
+            chartCtx.stroke();
+          }
+
+          // Animated bar indicators
+          for (let i = 0; i < 6; i++) {
+            const val = 0.35 + 0.5 * Math.abs(Math.sin(t * 1.4 + i * 0.9));
+            const bh = val * 45;
+            chartCtx.fillStyle = i === 2 ? '#8b5cf6' : '#3b82f6';
+            chartCtx.fillRect(16 + i * 16, 145 - bh, 10, bh);
+          }
+
+          // Animated waveform
+          chartCtx.strokeStyle = '#10b981';
+          chartCtx.lineWidth = 2;
+          chartCtx.beginPath();
+          for (let x = 120; x <= 244; x += 4) {
+            const y = 78 + Math.sin(x * 0.08 - t * 3.2) * 18 + Math.cos(x * 0.03 + t) * 8;
+            if (x === 120) chartCtx.moveTo(x, y);
+            else chartCtx.lineTo(x, y);
+          }
+          chartCtx.stroke();
+          chartTex.needsUpdate = true;
+        }
+
+        // --- Room Geometry ---
+        const roomGroup = new THREE.Group();
+        scene.add(roomGroup);
+
+        const floorMat = new THREE.MeshStandardMaterial({
+          map: makeFloorTexture(),
+          roughness: 0.72,
+          metalness: 0.12,
+        });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 12), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        roomGroup.add(floor);
+
+        // Walls
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.88, metalness: 0.05 });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 4.6, 0.2), wallMat);
+        backWall.position.set(0, 2.3, -5.2);
+        backWall.receiveShadow = true;
+        roomGroup.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.6, 12), wallMat);
+        leftWall.position.set(-7.9, 2.3, 0.7);
+        leftWall.receiveShadow = true;
+        roomGroup.add(leftWall);
+
+        // Baseboard trim
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x262b38, roughness: 0.5, metalness: 0.35 });
+        const backTrim = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.14, 0.24), trimMat);
+        backTrim.position.set(0, 0.07, -5.18);
+        roomGroup.add(backTrim);
+
+        // Night City Window on back wall
+        const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x1f2430, roughness: 0.4, metalness: 0.6 });
+        const winOuter = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.6, 0.12), winFrameMat);
+        winOuter.position.set(0, 2.55, -5.06);
+        roomGroup.add(winOuter);
+
+        const winPaneMat = new THREE.MeshBasicMaterial({ map: makeNightCityTexture() });
+        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.25), winPaneMat);
+        winPane.position.set(0, 2.55, -4.99);
+        roomGroup.add(winPane);
+
+        // Window vertical mullions
+        for (const mx of [-1.55, 1.55]) {
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.3, 0.14), winFrameMat);
+          mullion.position.set(mx, 2.55, -4.98);
+          roomGroup.add(mullion);
+        }
+
+        // Potted Plants (Composite 5+ parts)
+        function createPlant(x, z, scale = 1) {
+          const p = new THREE.Group();
+          const potMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3d, roughness: 0.65, metalness: 0.15 });
+          const soilMat = new THREE.MeshStandardMaterial({ color: 0x1f1916, roughness: 0.95 });
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55, metalness: 0.05 });
+
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.46, 14), potMat);
+          pot.position.y = 0.23;
+          pot.castShadow = true;
+          p.add(pot);
+
+          const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 14), soilMat);
+          soil.position.y = 0.45;
+          p.add(soil);
+
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2;
+            const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.52, 6), leafMat);
+            leaf.position.set(Math.cos(ang) * 0.14, 0.68 + (i % 2) * 0.08, Math.sin(ang) * 0.14);
+            leaf.rotation.z = -Math.cos(ang) * 0.42;
+            leaf.rotation.x = Math.sin(ang) * 0.42;
+            leaf.castShadow = true;
+            p.add(leaf);
+          }
+          p.position.set(x, 0, z);
+          p.scale.setScalar(scale);
+          roomGroup.add(p);
+        }
+        createPlant(-6.6, -4.2, 1.15);
+        createPlant(6.6, -4.2, 1.05);
+        createPlant(-6.8, 2.8, 0.95);
+
+        // Status Beacon Lamp (changes color by real dispatch/working state)
+        const beaconGroup = new THREE.Group();
+        beaconGroup.position.set(5.4, 0, -4.2);
+        const beaconBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.28, 0.14, 16),
+          new THREE.MeshStandardMaterial({ color: 0x20242e, roughness: 0.4, metalness: 0.6 }),
+        );
+        beaconBase.position.y = 0.07;
+        beaconGroup.add(beaconBase);
+
+        const beaconPole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 1.85, 12),
+          new THREE.MeshStandardMaterial({ color: 0x333948, roughness: 0.35, metalness: 0.7 }),
+        );
+        beaconPole.position.y = 1.0;
+        beaconGroup.add(beaconPole);
+
+        const statusLampMat = new THREE.MeshStandardMaterial({
+          color: 0x3b82f6,
+          emissive: 0x3b82f6,
+          emissiveIntensity: 1.2,
+          roughness: 0.2,
+        });
+        const beaconOrb = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.28, 16), statusLampMat);
+        beaconOrb.position.y = 2.02;
+        beaconGroup.add(beaconOrb);
+
+        const statusPointLight = new THREE.PointLight(0x3b82f6, 0.8, 6);
+        statusPointLight.position.set(0, 2.05, 0);
+        beaconGroup.add(statusPointLight);
+        roomGroup.add(beaconGroup);
+
+        // --- Workstations (6 Desks + Dual Monitors + Swivel Chairs) ---
+        const DESK_SLOTS = [
+          { id: 'Anca', x: -3.3, z: -1.4 },
+          { id: 'Mu', x: 0.0, z: -1.4 },
+          { id: 'Cipu', x: 3.3, z: -1.4 },
+          { id: 'Jaka', x: -3.3, z: 1.35 },
+          { id: 'Tono', x: 0.0, z: 1.35 },
+          { id: 'Dani', x: 3.3, z: 1.35 },
+        ];
+
+        const IDLE_SLOTS = {
+          Anca: new THREE.Vector3(-4.2, 0, -3.55),
+          Mu: new THREE.Vector3(-2.5, 0, -3.55),
+          Cipu: new THREE.Vector3(-0.8, 0, -3.55),
+          Jaka: new THREE.Vector3(0.9, 0, -3.55),
+          Tono: new THREE.Vector3(2.6, 0, -3.55),
+          Dani: new THREE.Vector3(4.2, 0, -3.55),
+        };
+
+        const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x1e222d, roughness: 0.6, metalness: 0.2 });
+        const deskLegMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.45, metalness: 0.6 });
+        const monitorFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f1117, roughness: 0.35, metalness: 0.55 });
+        const codeScreenMat = new THREE.MeshBasicMaterial({ map: codeTex });
+        const chartScreenMat = new THREE.MeshBasicMaterial({ map: chartTex });
+        const chairMat = new THREE.MeshStandardMaterial({ color: 0x262a36, roughness: 0.7, metalness: 0.15 });
+
+        const seatPositions = {};
+
+        for (const slot of DESK_SLOTS) {
+          const desk = new THREE.Group();
+          desk.position.set(slot.x, 0, slot.z);
+
+          // Desk top
+          const top = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.06, 0.85), deskTopMat);
+          top.position.y = 0.74;
+          top.castShadow = true;
+          top.receiveShadow = true;
+          desk.add(top);
+
+          // 2 side legs
+          for (const lx of [-0.88, 0.88]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.72), deskLegMat);
+            leg.position.set(lx, 0.37, 0);
+            leg.castShadow = true;
+            desk.add(leg);
+          }
+
+          // Monitor 1 (Code scrolling) - left angled
+          const m1 = new THREE.Group();
+          m1.position.set(-0.42, 1.04, 0.22);
+          m1.rotation.y = Math.PI - 0.26;
+          const m1Body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.035), monitorFrameMat);
+          m1.add(m1Body);
+          const m1Screen = new THREE.Mesh(new THREE.PlaneGeometry(0.61, 0.37), codeScreenMat);
+          m1Screen.position.z = 0.019;
+          m1.add(m1Screen);
+          const m1Stand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), deskLegMat);
+          m1Stand.position.set(0, -0.22, -0.02);
+          m1.add(m1Stand);
+          desk.add(m1);
+
+          // Monitor 2 (Animated chart) - right angled
+          const m2 = new THREE.Group();
+          m2.position.set(0.42, 1.04, 0.22);
+          m2.rotation.y = Math.PI + 0.26;
+          const m2Body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.035), monitorFrameMat);
+          m2.add(m2Body);
+          const m2Screen = new THREE.Mesh(new THREE.PlaneGeometry(0.61, 0.37), chartScreenMat);
+          m2Screen.position.z = 0.019;
+          m2.add(m2Screen);
+          const m2Stand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), deskLegMat);
+          m2Stand.position.set(0, -0.22, -0.02);
+          m2.add(m2Stand);
+          desk.add(m2);
+
+          // Swivel Chair behind desk (at z - 0.55)
+          const chair = new THREE.Group();
+          chair.position.set(0, 0, -0.58);
+          const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.05, 10), deskLegMat);
+          cBase.position.y = 0.04;
+          chair.add(cBase);
+          const cStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8), deskLegMat);
+          cStem.position.y = 0.22;
+          chair.add(cStem);
+          const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.46), chairMat);
+          cSeat.position.y = 0.42;
+          cSeat.castShadow = true;
+          chair.add(cSeat);
+          const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.06), chairMat);
+          cBack.position.set(0, 0.68, -0.2);
+          cBack.castShadow = true;
+          chair.add(cBack);
+          desk.add(chair);
+
+          roomGroup.add(desk);
+          seatPositions[slot.id] = new THREE.Vector3(slot.x, 0, slot.z - 0.52);
+        }
+
+        // --- Robot Characters (6 Roster Agents, Composite 8-14 Parts) ---
+        const robotAgents = {};
+        const clickableMeshes = [];
+
+        const ACCENT_HEX = {
+          Anca: 0x3b82f6,
+          Mu: 0x8b5cf6,
+          Cipu: 0xef4444,
+          Jaka: 0x06b6d4,
+          Tono: 0xf59e0b,
+          Dani: 0x10b981,
+        };
+
+        function buildRobotCharacter(id) {
+          const root = new THREE.Group();
+          const accent = ACCENT_HEX[id] || 0x3b82f6;
+
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: id === 'Cipu' ? 0x261d20 : 0x2e3440,
+            roughness: 0.42,
+            metalness: 0.55,
+          });
+          const jointMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.65, metalness: 0.35 });
+          const visorMat = new THREE.MeshStandardMaterial({
+            color: accent,
+            emissive: accent,
+            emissiveIntensity: 0.85,
+            roughness: 0.2,
+            metalness: 0.1,
+          });
+
+          // Contact shadow disc
+          const shadowDisc = new THREE.Mesh(
+            new THREE.CircleGeometry(0.36, 16),
+            new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
+          );
+          shadowDisc.rotation.x = -Math.PI / 2;
+          shadowDisc.position.y = 0.01;
+          root.add(shadowDisc);
+
+          // Pelvis + Legs (pivot at hip y = 0.56 so legs bend cleanly when seated)
+          const bodyPivot = new THREE.Group();
+          root.add(bodyPivot);
+
+          function makeLeg(sideX) {
+            const hip = new THREE.Group();
+            hip.position.set(sideX, 0.54, 0);
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.44, 10), jointMat);
+            thigh.position.y = -0.22;
+            thigh.castShadow = true;
+            hip.add(thigh);
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.22), bodyMat);
+            foot.position.set(0, -0.49, 0.04);
+            foot.castShadow = true;
+            hip.add(foot);
+            return hip;
+          }
+          const leftLeg = makeLeg(-0.13);
+          const rightLeg = makeLeg(0.13);
+          bodyPivot.add(leftLeg);
+          bodyPivot.add(rightLeg);
+
+          // Torso
+          const torso = new THREE.Group();
+          torso.position.set(0, 0.56, 0);
+          bodyPivot.add(torso);
+
+          const chest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.26), bodyMat);
+          chest.position.y = 0.27;
+          chest.castShadow = true;
+          torso.add(chest);
+
+          const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.03), visorMat);
+          chestCore.position.set(0, 0.32, 0.135);
+          torso.add(chestCore);
+
+          // Head
+          const headGroup = new THREE.Group();
+          headGroup.position.set(0, 0.62, 0);
+          torso.add(headGroup);
+
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 10), jointMat);
+          neck.position.y = 0.02;
+          headGroup.add(neck);
+
+          const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.3), bodyMat);
+          headBox.position.y = 0.2;
+          headBox.castShadow = true;
+          headGroup.add(headBox);
+
+          // Eyes (scaled on Y for blinking) unless Jaka camera lens
+          let leftEye = null;
+          let rightEye = null;
+          if (id === 'Jaka') {
+            // Jaka: Camera lens eye
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 16), jointMat);
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(0, 0.2, 0.18);
+            headGroup.add(barrel);
+
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 8, 20), visorMat);
+            ring.position.set(0, 0.2, 0.25);
+            headGroup.add(ring);
+
+            const glass = new THREE.Mesh(
+              new THREE.SphereGeometry(0.065, 14, 14),
+              new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.9 }),
+            );
+            glass.position.set(0, 0.2, 0.23);
+            headGroup.add(glass);
+            leftEye = ring;
+          } else {
+            const visorBg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.03), jointMat);
+            visorBg.position.set(0, 0.21, 0.15);
+            headGroup.add(visorBg);
+
+            leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), visorMat);
+            leftEye.position.set(-0.07, 0.21, 0.165);
+            headGroup.add(leftEye);
+
+            rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), visorMat);
+            rightEye.position.set(0.07, 0.21, 0.165);
+            headGroup.add(rightEye);
+          }
+
+          // Arms
+          function makeArm(sideX) {
+            const shoulder = new THREE.Group();
+            shoulder.position.set(sideX, 0.46, 0);
+            const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.42, 10), bodyMat);
+            armMesh.position.y = -0.18;
+            armMesh.castShadow = true;
+            shoulder.add(armMesh);
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), jointMat);
+            hand.position.y = -0.4;
+            shoulder.add(hand);
+            return shoulder;
+          }
+          const leftArm = makeArm(-0.29);
+          const rightArm = makeArm(0.29);
+          torso.add(leftArm);
+          torso.add(rightArm);
+
+          // Role-Specific Accessories
+          if (id === 'Anca') {
+            // Comms antenna
+            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.18, 8), jointMat);
+            ant.position.set(0.16, 0.39, 0);
+            headGroup.add(ant);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), visorMat);
+            tip.position.set(0.16, 0.49, 0);
+            headGroup.add(tip);
+          } else if (id === 'Mu') {
+            // Baret ungu + stylus + drawing tablet
+            const beretMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.72, metalness: 0.05 });
+            const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.08, 16), beretMat);
+            beret.position.set(-0.04, 0.38, 0);
+            beret.rotation.z = 0.18;
+            headGroup.add(beret);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.05, 6), beretMat);
+            stem.position.set(-0.05, 0.43, 0);
+            headGroup.add(stem);
+
+            // Stylus in right hand
+            const stylus = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.012, 0.008, 0.24, 8),
+              new THREE.MeshStandardMaterial({ color: 0xc4b5fd, roughness: 0.3, metalness: 0.6 }),
+            );
+            stylus.position.set(0, -0.42, 0.09);
+            stylus.rotation.x = Math.PI / 3;
+            rightArm.add(stylus);
+
+            // Drawing tablet in left hand
+            const tablet = new THREE.Mesh(
+              new THREE.BoxGeometry(0.28, 0.02, 0.22),
+              new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.35, metalness: 0.4 }),
+            );
+            tablet.position.set(0.06, -0.39, 0.14);
+            tablet.rotation.x = 0.25;
+            leftArm.add(tablet);
+          } else if (id === 'Cipu') {
+            // Headphone studio + tema merah REC
+            const hpMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.6 });
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.024, 8, 18, Math.PI), hpMat);
+            band.position.set(0, 0.24, 0);
+            headGroup.add(band);
+            for (const sx of [-0.21, 0.21]) {
+              const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), hpMat);
+              cup.rotation.z = Math.PI / 2;
+              cup.position.set(sx, 0.2, 0);
+              headGroup.add(cup);
+              const recTrim = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 6, 14), visorMat);
+              recTrim.rotation.y = Math.PI / 2;
+              recTrim.position.set(sx > 0 ? sx + 0.032 : sx - 0.032, 0.2, 0);
+              headGroup.add(recTrim);
+            }
+          } else if (id === 'Tono') {
+            // Antena telemetri + kaca pembesar
+            for (const ax of [-0.1, 0.1]) {
+              const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.24, 8), jointMat);
+              ant.position.set(ax, 0.44, -0.02);
+              ant.rotation.z = ax < 0 ? 0.18 : -0.18;
+              headGroup.add(ant);
+              const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), visorMat);
+              ball.position.set(ax * 1.35, 0.56, -0.02);
+              headGroup.add(ball);
+            }
+            // Magnifying glass in right hand
+            const magGroup = new THREE.Group();
+            magGroup.position.set(0, -0.4, 0.14);
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8), jointMat);
+            handle.rotation.x = Math.PI / 2;
+            magGroup.add(handle);
+            const rim = new THREE.Mesh(
+              new THREE.TorusGeometry(0.085, 0.015, 8, 18),
+              new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }),
+            );
+            rim.position.set(0, 0, 0.14);
+            magGroup.add(rim);
+            const lens = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.075, 0.075, 0.01, 16),
+              new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45, roughness: 0.1 }),
+            );
+            lens.rotation.x = Math.PI / 2;
+            lens.position.set(0, 0, 0.14);
+            magGroup.add(lens);
+            rightArm.add(magGroup);
+          } else if (id === 'Dani') {
+            // Mechanical keyboard rig
+            const kb = new THREE.Group();
+            kb.position.set(0, 0.12, 0.3);
+            const kbBase = new THREE.Mesh(
+              new THREE.BoxGeometry(0.46, 0.03, 0.18),
+              new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, metalness: 0.6 }),
+            );
+            kb.add(kbBase);
+            const kbGlow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.14), visorMat);
+            kbGlow.position.y = 0.018;
+            kb.add(kbGlow);
+            torso.add(kb);
+          }
+
+          // Invisible hitbox for reliable raycasting
+          const hitbox = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 1.65, 0.75),
+            new THREE.MeshBasicMaterial({ visible: false }),
+          );
+          hitbox.position.y = 0.82;
+          hitbox.userData.agentId = id;
+          root.add(hitbox);
+          clickableMeshes.push(hitbox);
+
+          const startPos = (IDLE_SLOTS[id] || new THREE.Vector3(0, 0, -3.5)).clone();
+          root.position.copy(startPos);
+          scene.add(root);
+
+          // DOM Nameplate
+          const labelEl = document.createElement('div');
+          labelEl.className = 'agent-label-3d';
+          labelEl.innerHTML = `<span class="agent-label-dot" style="background:#71717a;"></span><span>${esc(id)}</span><span class="agent-label-state">idle</span>`;
+          labelsLayer.appendChild(labelEl);
+
+          return {
+            id,
+            root,
+            bodyPivot,
+            leftLeg,
+            rightLeg,
+            torso,
+            headGroup,
+            leftEye,
+            rightEye,
+            leftArm,
+            rightArm,
+            visorMat,
+            accent,
+            labelEl,
+            status: 'idle',
+            prevStatus: 'idle',
+            lastDoneTs: null,
+            cheerTimer: 0,
+            blinkTimer: Math.random() * 4,
+            phase: Math.random() * Math.PI * 2,
+            targetPos: startPos.clone(),
+          };
+        }
+
+        for (const slot of DESK_SLOTS) {
+          robotAgents[slot.id] = buildRobotCharacter(slot.id);
+        }
+
+        // --- Pointer Orbit + Zoom + Click Detection ---
+        const raycaster = new THREE.Raycaster();
+        const pointerNdc = new THREE.Vector2();
+        let dragging = false;
+        let downX = 0;
+        let downY = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let totalMove = 0;
+        let pinchDist = 0;
+
+        function getTouchDist(touches) {
+          const dx = touches[0].clientX - touches[1].clientX;
+          const dy = touches[0].clientY - touches[1].clientY;
+          return Math.hypot(dx, dy);
+        }
+
+        const dom = renderer.domElement;
+        dom.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          downX = lastX = e.clientX;
+          downY = lastY = e.clientY;
+          totalMove = 0;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (dragging) {
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            totalMove += Math.abs(dx) + Math.abs(dy);
+            lastX = e.clientX;
+            lastY = e.clientY;
+            orbitTarget.theta -= dx * 0.007;
+            orbitTarget.phi = THREE.MathUtils.clamp(orbitTarget.phi - dy * 0.006, 0.35, 1.38);
+          } else if (activeView === 'office') {
+            const rect = dom.getBoundingClientRect();
+            if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+              pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+              pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+              raycaster.setFromCamera(pointerNdc, camera);
+              const hits = raycaster.intersectObjects(clickableMeshes, false);
+              dom.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+            }
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (!dragging) return;
+          dragging = false;
+          if (totalMove < 7 && activeView === 'office') {
+            const rect = dom.getBoundingClientRect();
+            pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNdc, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes, false);
+            if (hits.length > 0) {
+              const agentId = hits[0].object.userData.agentId;
+              if (agentId) toggleAgentPause(agentId);
+            }
+          }
+        });
+
+        dom.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          orbitTarget.radius = THREE.MathUtils.clamp(orbitTarget.radius + e.deltaY * 0.009, 5.2, 18.5);
+        }, { passive: false });
+
+        dom.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            dragging = false;
+            pinchDist = getTouchDist(e.touches);
+          }
+        }, { passive: true });
+
+        dom.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2) {
+            const d = getTouchDist(e.touches);
+            if (pinchDist > 0) {
+              orbitTarget.radius = THREE.MathUtils.clamp(orbitTarget.radius - (d - pinchDist) * 0.025, 5.2, 18.5);
+            }
+            pinchDist = d;
+          }
+        }, { passive: true });
+
+        function resizeOffice() {
+          const w = mount.clientWidth || window.innerWidth;
+          const h = mount.clientHeight || window.innerHeight;
+          if (w <= 0 || h <= 0) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+        window.__officeResize = resizeOffice;
+        resizeOffice();
+
+        // Reusable projection vector (zero GC in loop)
+        const _projVec = new THREE.Vector3();
+        const clock = new THREE.Clock();
+        let lastTexUpdate = 0;
+
+        function updateFromState(state) {
+          if (!state || !state.agents) return;
+          let workingAny = false;
+          for (const a of state.agents) {
+            const r = robotAgents[a.id];
+            if (!r) continue;
+            if (r.prevStatus === 'working' && a.status === 'idle') {
+              r.cheerTimer = 1.65;
+            }
+            if (a.recent_completed_at && r.lastDoneTs && a.recent_completed_at !== r.lastDoneTs) {
+              r.cheerTimer = 1.65;
+            }
+            if (a.recent_completed_at) r.lastDoneTs = a.recent_completed_at;
+            r.prevStatus = r.status;
+            r.status = a.status;
+
+            if (a.status === 'working') {
+              workingAny = true;
+              r.targetPos.copy(seatPositions[a.id]);
+            } else {
+              r.targetPos.copy(IDLE_SLOTS[a.id]);
+            }
+
+            const dot = r.labelEl.querySelector('.agent-label-dot');
+            const st = r.labelEl.querySelector('.agent-label-state');
+            if (a.status === 'working') {
+              dot.style.background = '#10b981';
+              st.textContent = 'working';
+            } else if (a.status === 'paused') {
+              dot.style.background = '#f59e0b';
+              st.textContent = 'paused';
+            } else {
+              dot.style.background = '#71717a';
+              st.textContent = 'idle';
+            }
+          }
+
+          // Update status beacon color
+          const beaconColor = state.dispatch_paused
+            ? 0xf59e0b
+            : workingAny
+              ? 0x10b981
+              : 0x3b82f6;
+          statusLampMat.color.setHex(beaconColor);
+          statusLampMat.emissive.setHex(beaconColor);
+          statusPointLight.color.setHex(beaconColor);
+        }
+
+        function animate() {
+          requestAnimationFrame(animate);
+          if (activeView !== 'office') return;
+
+          const dt = Math.min(clock.getDelta(), 0.1);
+          const t = clock.getElapsedTime();
+
+          // Smooth camera orbit damping
+          const kCam = 1 - Math.exp(-9 * dt);
+          orbit.theta += (orbitTarget.theta - orbit.theta) * kCam;
+          orbit.phi += (orbitTarget.phi - orbit.phi) * kCam;
+          orbit.radius += (orbitTarget.radius - orbit.radius) * kCam;
+          applyCamera();
+
+          // Update monitor canvases ~12fps
+          if (t - lastTexUpdate > 0.08) {
+            lastTexUpdate = t;
+            updateCodeScreen(t);
+            updateChartScreen(t);
+          }
+
+          const kMove = 1 - Math.exp(-4.5 * dt);
+          const w = mount.clientWidth || 1;
+          const h = mount.clientHeight || 1;
+
+          for (const id in robotAgents) {
+            const r = robotAgents[id];
+            r.root.position.x += (r.targetPos.x - r.root.position.x) * kMove;
+            r.root.position.z += (r.targetPos.z - r.root.position.z) * kMove;
+
+            const isWorking = r.status === 'working';
+            const isPaused = r.status === 'paused';
+
+            // Seated hip drop & leg bend
+            const targetSeatY = isWorking ? -0.14 : 0;
+            const targetLegRot = isWorking ? -1.35 : 0;
+            r.bodyPivot.position.y += (targetSeatY - r.bodyPivot.position.y) * kMove;
+            r.leftLeg.rotation.x += (targetLegRot - r.leftLeg.rotation.x) * kMove;
+            r.rightLeg.rotation.x += (targetLegRot - r.rightLeg.rotation.x) * kMove;
+
+            // Cheer hop
+            if (r.cheerTimer > 0) {
+              r.cheerTimer = Math.max(0, r.cheerTimer - dt);
+              const hop = Math.abs(Math.sin(r.cheerTimer * Math.PI * 2.5)) * 0.32;
+              r.root.position.y = hop;
+              r.leftArm.rotation.x = -2.4;
+              r.rightArm.rotation.x = -2.4;
+            } else {
+              r.root.position.y += (0 - r.root.position.y) * kMove;
+
+              if (isPaused) {
+                r.visorMat.emissiveIntensity = 0.15;
+                r.torso.rotation.x += (0.12 - r.torso.rotation.x) * kMove;
+                r.leftArm.rotation.x += (0.05 - r.leftArm.rotation.x) * kMove;
+                r.rightArm.rotation.x += (0.05 - r.rightArm.rotation.x) * kMove;
+                r.headGroup.rotation.x += (0.22 - r.headGroup.rotation.x) * kMove;
+                r.headGroup.rotation.y += (0 - r.headGroup.rotation.y) * kMove;
+              } else if (isWorking) {
+                r.visorMat.emissiveIntensity = 1.05;
+                r.torso.rotation.x += (0.12 - r.torso.rotation.x) * kMove;
+                r.headGroup.rotation.x += (0.08 - r.headGroup.rotation.x) * kMove;
+
+                if (id === 'Mu') {
+                  // Drawing on tablet
+                  r.leftArm.rotation.x = -0.75;
+                  r.rightArm.rotation.x = -0.85 + Math.sin(t * 7) * 0.14;
+                  r.rightArm.rotation.z = Math.cos(t * 5.5) * 0.16;
+                } else if (id === 'Cipu') {
+                  // Video editor head nod + scrub
+                  r.headGroup.rotation.x = 0.08 + Math.sin(t * 5) * 0.08;
+                  r.leftArm.rotation.x = -0.85;
+                  r.rightArm.rotation.x = -0.85 + Math.sin(t * 4) * 0.15;
+                } else if (id === 'Jaka') {
+                  // QC Visual scanning monitors
+                  r.headGroup.rotation.y = Math.sin(t * 2.4) * 0.35;
+                  r.leftArm.rotation.x = -0.7;
+                  r.rightArm.rotation.x = -0.7;
+                } else if (id === 'Tono') {
+                  // Research inspecting with magnifier
+                  r.headGroup.rotation.y = Math.sin(t * 1.9) * 0.25;
+                  r.rightArm.rotation.x = -1.1 + Math.sin(t * 3.5) * 0.12;
+                  r.leftArm.rotation.x = -0.65;
+                } else {
+                  // Dani / Anca rapid typing
+                  r.leftArm.rotation.x = -0.95 + Math.sin(t * 13 + r.phase) * 0.16;
+                  r.rightArm.rotation.x = -0.95 + Math.cos(t * 13 + r.phase) * 0.16;
+                }
+              } else {
+                // Idle sway in back row
+                r.visorMat.emissiveIntensity = 0.75;
+                r.torso.rotation.x += (0 - r.torso.rotation.x) * kMove;
+                r.torso.rotation.z = Math.sin(t * 1.4 + r.phase) * 0.035;
+                r.headGroup.rotation.y = Math.sin(t * 0.9 + r.phase) * 0.16;
+                r.headGroup.rotation.x += (0 - r.headGroup.rotation.x) * kMove;
+                r.leftArm.rotation.x = Math.sin(t * 1.4 + r.phase) * 0.06;
+                r.rightArm.rotation.x = -Math.sin(t * 1.4 + r.phase) * 0.06;
+                r.rightArm.rotation.z = 0;
+              }
+            }
+
+            // Eye blink
+            r.blinkTimer -= dt;
+            if (r.blinkTimer <= 0) r.blinkTimer = 2.8 + Math.random() * 3.5;
+            const eyeScaleY = r.blinkTimer < 0.12 ? 0.12 : 1;
+            if (r.leftEye) r.leftEye.scale.y = eyeScaleY;
+            if (r.rightEye) r.rightEye.scale.y = eyeScaleY;
+
+            // Project nameplate to screen coordinates
+            _projVec.set(r.root.position.x, r.root.position.y + (isWorking ? 1.56 : 1.72), r.root.position.z);
+            _projVec.project(camera);
+            if (_projVec.z > 1) {
+              r.labelEl.style.display = 'none';
+            } else {
+              r.labelEl.style.display = 'flex';
+              const sx = ((_projVec.x + 1) * 0.5) * w;
+              const sy = ((-_projVec.y + 1) * 0.5) * h;
+              r.labelEl.style.left = `${sx.toFixed(1)}px`;
+              r.labelEl.style.top = `${sy.toFixed(1)}px`;
+            }
+          }
+
+          renderer.render(scene, camera);
+        }
+
+        animate();
+        return { updateFromState };
+      }
+
+      const office3D = initVirtualOffice();
+
+      // --- Polling Loop (every 3 seconds) ---
+      async function pollState() {
+        try {
+          const res = await fetch('/api/state', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          appState = data;
+
+          if (data.system && Array.isArray(data.system.cpu_load)) {
+            cpuHistory.push({
+              ts: data.timestamp,
+              load1: Number(data.system.cpu_load[0] || 0),
+            });
+            if (cpuHistory.length > MAX_HISTORY) cpuHistory.shift();
+          }
+
+          if (office3D) office3D.updateFromState(data);
+          renderActiveView();
+        } catch (err) {
+          console.error('Polling error:', err);
+        }
+      }
+
+      updateBodyLock();
+      pollState();
+      setInterval(pollState, 3000);
+    })();
+  </script>
+</body>
+</html>

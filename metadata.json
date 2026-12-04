@@ -1,0 +1,6 @@
+{
+  "name": "Mission Control",
+  "description": "Real-time AI agent operations dashboard with 3D Virtual Office, task ledger, VPS telemetry, and cron schedule monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
